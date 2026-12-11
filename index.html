@@ -1,0 +1,38 @@
+<!DOCTYPE html>
+<html lang="ja">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>ツリーTodo</title>
+  <link rel="stylesheet" href="style.css">
+</head>
+<body>
+  <header>
+    <h1>ツリーTodo</h1>
+    <div class="toolbar">
+      <button id="expand-all" type="button">すべて開く</button>
+      <button id="collapse-all" type="button">すべて閉じる</button>
+      <button id="export" type="button">エクスポート</button>
+      <label class="file-btn">インポート<input id="import" type="file" accept="application/json" hidden></label>
+    </div>
+  </header>
+
+  <main>
+    <form id="root-form" class="root-form">
+      <input id="root-input" type="text" placeholder="大項目を追加（Enter）" autocomplete="off">
+      <button type="submit">追加</button>
+    </form>
+
+    <div class="legend">
+      <span><i class="sw sw-blocked"></i>前提が未完了（チェック不可）</span>
+      <span><i class="sw sw-unlocked"></i>前提がすべて完了（着手OK）</span>
+      <span><i class="sw sw-warn"></i>完了済みだが前提が未完了</span>
+    </div>
+
+    <ul id="tree" class="tree"></ul>
+    <p id="empty" class="empty">まだ項目がないよ。上から大項目を追加してね。</p>
+  </main>
+
+  <script src="app.js"></script>
+</body>
+</html>
