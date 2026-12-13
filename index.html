@@ -21,6 +21,7 @@
       <button id="expand-all" type="button">すべて開く</button>
       <button id="collapse-all" type="button">すべて閉じる</button>
       <button id="export" type="button">エクスポート</button>
+      <button id="sync-btn" type="button" class="sync-btn"><span id="sync-dot" class="sync-dot"></span><span id="sync-label">同期</span></button>
       <label class="file-btn">インポート<input id="import" type="file" accept="application/json" hidden></label>
     </div>
   </header>
@@ -41,6 +42,37 @@
     <p id="empty" class="empty">まだ項目がないよ。上から大項目を追加してね。</p>
   </main>
 
+  <dialog id="sync-dialog">
+    <form method="dialog" class="sync-box" id="sync-form">
+      <h3>PC・スマホ同期</h3>
+      <div id="sync-off">
+        <p class="note">同じ「合言葉」を入れた端末どうしで同期するよ。合言葉を知ってる人は誰でも中身を見られるから、長くて推測されないものにしてね（12文字以上）。</p>
+        <div class="sync-row">
+          <input id="sync-key" type="text" autocomplete="off" spellcheck="false" placeholder="合言葉 or 同期用リンクを貼り付け">
+          <button id="sync-gen" type="button">ランダム生成</button>
+        </div>
+        <div class="sync-row right">
+          <button value="cancel">閉じる</button>
+          <button id="sync-connect" type="button" class="primary">同期を始める</button>
+        </div>
+      </div>
+      <div id="sync-on" hidden>
+        <p>状態：<b id="sync-status-text"></b></p>
+        <p class="note">スマホなど別の端末では、下のリンクを開くだけで同期が設定されるよ。<br>⚠ このリンクは合言葉そのもの。人に送らないでね。</p>
+        <div class="sync-row">
+          <input id="sync-link" type="text" readonly>
+          <button id="sync-copy" type="button">コピー</button>
+        </div>
+        <div class="sync-row right">
+          <button id="sync-disconnect" type="button">この端末の同期を解除</button>
+          <button id="sync-now" type="button">今すぐ同期</button>
+          <button value="cancel" class="primary">閉じる</button>
+        </div>
+      </div>
+    </form>
+  </dialog>
+
   <script src="app.js"></script>
+  <script src="sync.js"></script>
 </body>
 </html>

@@ -36,6 +36,7 @@ function load() {
 
 function save() {
   localStorage.setItem(STORAGE_KEY, JSON.stringify(state));
+  if (window.syncNotifyChange) window.syncNotifyChange(); // sync.js へ変更を通知
 }
 
 // ---------- モデル操作 ----------

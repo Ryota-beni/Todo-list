@@ -149,3 +149,22 @@ input[type="text"], textarea {
   .actions button { padding: 2px 4px; }
   .children { margin-left: 12px; }
 }
+
+/* ---- sync ---- */
+.sync-btn { display: inline-flex; align-items: center; gap: 6px; }
+.sync-dot { width: 8px; height: 8px; border-radius: 50%; background: #c4c9d0; }
+.sync-dot.ok { background: #22c55e; }
+.sync-dot.busy { background: #f59e0b; }
+.sync-dot.err { background: #ef4444; }
+
+#sync-dialog { border: none; border-radius: 12px; padding: 0; width: min(480px, 92vw); box-shadow: 0 10px 40px rgba(0,0,0,.25); }
+#sync-dialog::backdrop { background: rgba(0,0,0,.35); }
+.sync-box { padding: 16px 18px; }
+.sync-box h3 { margin: 0 0 8px; }
+.sync-box p { margin: 6px 0; font-size: 14px; }
+.sync-box .note { color: var(--muted); font-size: 13px; }
+.sync-row { display: flex; gap: 6px; margin-top: 10px; flex-wrap: wrap; }
+.sync-row input { flex: 1; min-width: 0; }
+.sync-row.right { justify-content: flex-end; }
+button.primary { background: var(--accent); color: #fff; border-color: var(--accent); }
+button.primary:hover { background: #1d4ed8; }
