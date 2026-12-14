@@ -255,7 +255,7 @@
   $('sync-dialog').addEventListener('close', hideQr); // 閉じたらQRを消しておく
   $('sync-gen').addEventListener('click', () => { $('sync-key').value = randomKey(); });
   $('sync-connect').addEventListener('click', async () => {
-    if (await connect($('sync-key').value)) openDialog();
+    if (await connect($('sync-key').value)) { openDialog(); toggleQr(); } // 始めたらすぐスマホ用QRを出す
   });
   $('sync-key').addEventListener('keydown', e => {
     if (e.key === 'Enter' && !e.isComposing) { e.preventDefault(); $('sync-connect').click(); }
