@@ -76,6 +76,13 @@
           <input id="sync-link" type="text" readonly>
           <button id="sync-copy" type="button">コピー</button>
         </div>
+        <div id="sync-backup" class="sync-backup" hidden>
+          <p id="sync-backup-text"></p>
+          <div class="sync-row right">
+            <button id="sync-backup-discard" type="button">バックアップを消す</button>
+            <button id="sync-backup-merge" type="button" class="primary">バックアップの項目を合わせる</button>
+          </div>
+        </div>
         <div class="sync-row right">
           <button id="sync-disconnect" type="button">この端末の同期を解除</button>
           <button id="sync-now" type="button">今すぐ同期</button>

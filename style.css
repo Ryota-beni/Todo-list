@@ -174,3 +174,5 @@ button.primary:hover { background: #1d4ed8; }
 button.big { font-size: 15px; padding: 10px 22px; }
 .sync-manual { margin-top: 14px; font-size: 13px; }
 .sync-manual summary { cursor: pointer; color: var(--muted); }
+.sync-backup { margin-top: 12px; padding: 8px 10px; background: var(--warn); border-radius: 8px; font-size: 13px; }
+.sync-backup p { margin: 0; }

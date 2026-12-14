@@ -10,6 +10,7 @@
 
 (() => {
   const META_KEY = 'tree-todo-sync';
+  const BACKUP_KEY = 'tree-todo-backup'; // 置き換え前のこの端末のデータ
   const API = '/api/sync';
   const MIN_LEN = 12;
   const POLL_MS = 30000;
@@ -53,7 +54,52 @@
     return !!a && !!a.closest && !!a.closest('#tree') && (a.tagName === 'TEXTAREA' || a.tagName === 'INPUT') && a.type !== 'checkbox';
   }
 
-  function applyRemote(srv) {
+  // 2つのデータの項目を全部合わせる（項目IDはランダムなので、別端末で作った項目どうしはぶつからない）
+  function mergeStates(a, b) {
+    const out = JSON.parse(JSON.stringify(a));
+    for (const [id, it] of Object.entries(b.items || {})) {
+      const cur = out.items[id];
+      if (!cur) {
+        out.items[id] = JSON.parse(JSON.stringify(it));
+      } else {
+        // 同じ項目：子と前提は両方の分を残す（その他は a 優先）
+        for (const c of it.children || []) if (!cur.children.includes(c)) cur.children.push(c);
+        for (const d of it.deps || []) if (!cur.deps.includes(d)) cur.deps.push(d);
+      }
+    }
+    for (const id of b.roots || []) if (!out.roots.includes(id)) out.roots.push(id);
+    // 整合性：存在しない参照を消す・親が見つからない項目は大項目にする・二重登録をなくす
+    const placed = new Set();
+    const clean = ids => ids.filter(id => out.items[id] && !placed.has(id) && placed.add(id));
+    out.roots = clean(out.roots);
+    for (const id of out.roots) out.items[id].parentId = null;
+    const walk = ids => ids.forEach(id => {
+      const it = out.items[id];
+      it.children = clean(it.children || []);
+      it.children.forEach(c => { out.items[c].parentId = id; });
+      walk(it.children);
+    });
+    walk(out.roots);
+    for (const [id, it] of Object.entries(out.items)) {
+      if (!placed.has(id)) { it.parentId = null; out.roots.push(id); placed.add(id); walk([id]); }
+      it.deps = (it.deps || []).filter(d => out.items[d] && d !== id);
+    }
+    return out;
+  }
+
+  function loadBackup() {
+    try { return JSON.parse(localStorage.getItem(BACKUP_KEY)); } catch { return null; }
+  }
+
+  // この端末にしかない項目があれば、置き換える前に保存しておく
+  function backupIfLosing(next) {
+    const lost = Object.keys(state.items).filter(id => !next.items || !next.items[id]);
+    if (lost.length === 0) return;
+    localStorage.setItem(BACKUP_KEY, JSON.stringify({ savedAt: Date.now(), count: lost.length, data: state }));
+  }
+
+  function applyRemote(srv, { backup = false } = {}) {
+    if (backup) backupIfLosing(srv.data);
     state = srv.data;
     localStorage.setItem(STORAGE_KEY, JSON.stringify(state)); // save() を通さない＝再送しない
     meta.version = srv.version;
@@ -106,7 +152,7 @@
         'OK：別の端末の内容を読み込む（この端末の未同期の変更は消える）\n' +
         'キャンセル：この端末の内容でサーバーを上書きする');
       if (useRemote && r.json.data) {
-        applyRemote(r.json);
+        applyRemote(r.json, { backup: true });
         setStatus('ok', '同期済み');
       } else {
         meta.version = r.json.version;
@@ -179,10 +225,19 @@
     } else if (!hasLocalData() || JSON.stringify(srv.data) === JSON.stringify(state)) {
       applyRemote(srv);
     } else if (confirm(
-      'この合言葉には、もう保存されたデータがあるよ。\n\n' +
-      'OK：サーバーのデータを使う（この端末のデータは置き換わる）\n' +
+      'この合言葉には、もう別の端末のデータがあるよ。\n\n' +
+      'OK：両方の項目を合わせる（おすすめ）\n' +
+      'キャンセル：どちらか片方だけ残す')) {
+      state = mergeStates(srv.data, state);
+      localStorage.setItem(STORAGE_KEY, JSON.stringify(state));
+      render();
+      meta.version = srv.version;
+      meta.dirty = true;
+    } else if (confirm(
+      'どっちを残す？\n\n' +
+      'OK：別の端末（サーバー）のデータを使う（この端末のデータはバックアップしておく）\n' +
       'キャンセル：この端末のデータでサーバーを上書きする')) {
-      applyRemote(srv);
+      applyRemote(srv, { backup: true });
     } else {
       meta.version = srv.version;
       meta.dirty = true;
@@ -239,9 +294,17 @@
     $('sync-qr-btn').textContent = 'QRコードを隠す';
   }
 
+  function updateBackupUi() {
+    const b = loadBackup();
+    $('sync-backup').hidden = !b;
+    if (b) $('sync-backup-text').textContent =
+      `${new Date(b.savedAt).toLocaleString()} に置き換えられたデータのバックアップがあるよ（この端末にしかなかった項目：${b.count}件）`;
+  }
+
   function openDialog() {
     const on = !!meta.key;
     hideQr();
+    updateBackupUi();
     $('sync-off').hidden = on;
     $('sync-on').hidden = !on;
     if (on) $('sync-link').value = syncLink();
@@ -258,6 +321,19 @@
 
   $('sync-btn').addEventListener('click', openDialog);
   $('sync-qr-btn').addEventListener('click', toggleQr);
+  $('sync-backup-merge').addEventListener('click', () => {
+    const b = loadBackup();
+    if (!b) return;
+    state = mergeStates(state, b.data);
+    localStorage.removeItem(BACKUP_KEY);
+    save(); // 同期中なら他の端末にも送られる
+    render();
+    updateBackupUi();
+    alert('バックアップの項目を合わせたよ');
+  });
+  $('sync-backup-discard').addEventListener('click', () => {
+    if (confirm('バックアップを消す？（元に戻せないよ）')) { localStorage.removeItem(BACKUP_KEY); updateBackupUi(); }
+  });
   $('sync-dialog').addEventListener('close', hideQr); // 閉じたらQRを消しておく
   $('sync-gen').addEventListener('click', () => { $('sync-key').value = randomKey(); });
   $('sync-quick').addEventListener('click', async () => {
@@ -294,14 +370,21 @@
   window.addEventListener('online', () => pull());
   setInterval(() => { if (document.visibilityState === 'visible') pull(); }, POLL_MS);
 
-  // ---------- 起動時 ----------
-  (async () => {
+  // ---------- 起動時・リンクを開いたとき ----------
+  // URL の #sync=合言葉 を拾って同期を始める。読み込み済みのページでリンクを開いた場合（hashchange）も同じ
+  async function handleSyncHash() {
     const m = location.hash.match(/^#sync=(.+)$/);
-    if (m) {
-      history.replaceState(null, '', location.pathname + location.search); // 合言葉をURLに残さない
-      const key = decodeURIComponent(m[1]);
-      if (key !== meta.key) { await connect(key); return; }
-    }
+    if (!m) return false;
+    history.replaceState(null, '', location.pathname + location.search); // 合言葉をURLに残さない
+    const key = decodeURIComponent(m[1]);
+    if (key === meta.key) return false;
+    await connect(key);
+    return true;
+  }
+  window.addEventListener('hashchange', handleSyncHash);
+
+  (async () => {
+    if (await handleSyncHash()) return;
     if (meta.key) { setStatus('ok', '同期済み'); pull(); }
     else setStatus('off', '未設定');
   })();
