@@ -215,8 +215,27 @@
     return location.origin + location.pathname + '#sync=' + encodeURIComponent(meta.key);
   }
 
+  function hideQr() {
+    $('sync-qr').hidden = true;
+    $('sync-qr').replaceChildren();
+    $('sync-qr-btn').textContent = 'QRコードを表示';
+  }
+
+  function toggleQr() {
+    if (!$('sync-qr').hidden) return hideQr();
+    if (typeof qrcode !== 'function') { alert('QRコードを作れなかった（読み込み失敗）'); return; }
+    const qr = qrcode(0, 'M'); // 0 = サイズ自動
+    qr.addData(syncLink());
+    qr.make();
+    // ライブラリが作るSVGは図形だけ（入力文字列は埋め込まれない）
+    $('sync-qr').innerHTML = qr.createSvgTag({ cellSize: 4, margin: 4, scalable: true });
+    $('sync-qr').hidden = false;
+    $('sync-qr-btn').textContent = 'QRコードを隠す';
+  }
+
   function openDialog() {
     const on = !!meta.key;
+    hideQr();
     $('sync-off').hidden = on;
     $('sync-on').hidden = !on;
     if (on) $('sync-link').value = syncLink();
@@ -232,6 +251,8 @@
   }
 
   $('sync-btn').addEventListener('click', openDialog);
+  $('sync-qr-btn').addEventListener('click', toggleQr);
+  $('sync-dialog').addEventListener('close', hideQr); // 閉じたらQRを消しておく
   $('sync-gen').addEventListener('click', () => { $('sync-key').value = randomKey(); });
   $('sync-connect').addEventListener('click', async () => {
     if (await connect($('sync-key').value)) openDialog();

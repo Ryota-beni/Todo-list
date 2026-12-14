@@ -168,3 +168,6 @@ input[type="text"], textarea {
 .sync-row.right { justify-content: flex-end; }
 button.primary { background: var(--accent); color: #fff; border-color: var(--accent); }
 button.primary:hover { background: #1d4ed8; }
+.sync-row.center { justify-content: center; }
+.sync-qr { margin: 10px auto 0; width: min(240px, 70vw); background: #fff; border: 1px solid var(--line); border-radius: 8px; padding: 6px; }
+.sync-qr svg { display: block; width: 100%; height: auto; }

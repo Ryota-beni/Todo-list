@@ -58,7 +58,11 @@
       </div>
       <div id="sync-on" hidden>
         <p>状態：<b id="sync-status-text"></b></p>
-        <p class="note">スマホなど別の端末では、下のリンクを開くだけで同期が設定されるよ。<br>⚠ このリンクは合言葉そのもの。人に送らないでね。</p>
+        <p class="note">スマホなど別の端末では、QRコードをカメラで読むか、下のリンクを開くだけで同期が設定されるよ。<br>⚠ QRもリンクも合言葉そのもの。人に見せたり送ったりしないでね。</p>
+        <div class="sync-row center">
+          <button id="sync-qr-btn" type="button" class="primary">QRコードを表示</button>
+        </div>
+        <div id="sync-qr" class="sync-qr" hidden></div>
         <div class="sync-row">
           <input id="sync-link" type="text" readonly>
           <button id="sync-copy" type="button">コピー</button>
@@ -72,6 +76,7 @@
     </form>
   </dialog>
 
+  <script src="vendor/qrcode.js"></script>
   <script src="app.js"></script>
   <script src="sync.js"></script>
 </body>
