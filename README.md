@@ -17,7 +17,7 @@
 
 ### セットアップ（初回のみ）
 1. Vercel のプロジェクト → **Storage** → **Upstash（Redis）** を作成してこのプロジェクトに接続
-   （環境変数 `KV_REST_API_URL` / `KV_REST_API_TOKEN` が自動で入る。`UPSTASH_REDIS_REST_URL` / `UPSTASH_REDIS_REST_TOKEN` でも可）
+   （環境変数 `KV_REST_API_URL` / `KV_REST_API_TOKEN` が自動で入る。`UPSTASH_REDIS_REST_URL` / `UPSTASH_REDIS_REST_TOKEN`、通常の Redis の `REDIS_URL` でも可）
 2. **Redeploy**（環境変数は再デプロイ後に反映される）
 
 ### 使い方
