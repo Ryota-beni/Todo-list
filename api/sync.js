@@ -5,7 +5,7 @@
  *   GET  /api/sync            -> { version, updatedAt, data }   （未保存なら version: 0, data: null）
  *   PUT  /api/sync  { baseVersion, data } -> { version } / 409 { version }（他端末が先に更新）
  * 認証: ヘッダ X-Sync-Key に合言葉。サーバーでは SHA-256 したものをキーに使う（合言葉自体は保存しない）
- * 保存先: Upstash Redis（REST API）。Vercel の Upstash 連携が入れる環境変数を読む
+ * 保存先: Redis。Upstash の REST API（*_REST_API_URL など）か、通常の Redis（REDIS_URL など redis:// 形式）
  */
 
 const crypto = require('crypto');
@@ -21,26 +21,59 @@ redis.call('HSET', KEYS[1], 'v', v + 1, 'd', ARGV[2], 't', ARGV[3])
 return {1, v + 1}
 `;
 
-// Upstash の REST 接続情報を探す。
-// Vercel で接続するときのプレフィックス次第で名前が変わるので、
-// 「<何か>_REST_API_URL / <何か>_REST_API_TOKEN」「<何か>_REDIS_REST_URL / <何か>_REDIS_REST_TOKEN」の組を全部見る
+// 接続情報を探す。Vercel で接続するときのプレフィックス次第で名前が変わるので、名前の末尾で探す
+//  1. Upstash REST: <何か>_REST_API_URL + _TOKEN / <何か>_REDIS_REST_URL + _TOKEN
+//  2. 通常の Redis: REDIS_URL / KV_URL / <何か>_REDIS_URL / <何か>_KV_URL（redis:// か rediss://）
 function redisConfig() {
   const env = process.env;
-  const pairs = [
+  const names = Object.keys(env).sort();
+  const rest = [
     ['KV_REST_API_URL', 'KV_REST_API_TOKEN'],
     ['UPSTASH_REDIS_REST_URL', 'UPSTASH_REDIS_REST_TOKEN'],
   ];
-  for (const name of Object.keys(env).sort()) {
-    if (name.endsWith('_REST_API_URL')) pairs.push([name, name.replace(/_URL$/, '_TOKEN')]);
-    if (name.endsWith('_REDIS_REST_URL')) pairs.push([name, name.replace(/_URL$/, '_TOKEN')]);
+  for (const n of names) {
+    if (n.endsWith('_REST_API_URL') || n.endsWith('_REDIS_REST_URL')) rest.push([n, n.replace(/_URL$/, '_TOKEN')]);
   }
-  for (const [u, t] of pairs) {
-    if (env[u] && env[t] && /^https?:\/\//.test(env[u])) return { url: env[u], token: env[t] };
+  for (const [u, t] of rest) {
+    if (env[u] && env[t] && /^https?:\/\//.test(env[u])) return { type: 'rest', url: env[u], token: env[t] };
+  }
+  const tcp = ['REDIS_URL', 'KV_URL', ...names.filter(n => /_(REDIS|KV)_URL$/.test(n))];
+  for (const n of tcp) {
+    if (env[n] && /^rediss?:\/\//.test(env[n])) return { type: 'tcp', url: env[n] };
   }
   return null;
 }
 
+// 設定が見つからないときの手がかり（値は出さない。名前と環境だけ）
+function configHint() {
+  return {
+    vercelEnv: process.env.VERCEL_ENV || null,
+    redisLikeEnvNames: Object.keys(process.env).filter(n => /REDIS|UPSTASH|^KV_|_KV_/.test(n)).sort(),
+  };
+}
+
+let tcpClient = null; // 関数インスタンスが生きている間は使い回す
+
+async function getTcpClient(url) {
+  if (tcpClient && tcpClient.isReady) return tcpClient;
+  const { createClient } = require('redis');
+  const client = createClient({ url, socket: { connectTimeout: 5000 } });
+  client.on('error', () => {}); // 未処理エラーで関数が落ちないように（呼び出し側で失敗を返す）
+  await client.connect();
+  tcpClient = client;
+  return client;
+}
+
 async function redis(cfg, command) {
+  if (cfg.type === 'tcp') {
+    try {
+      const client = await getTcpClient(cfg.url);
+      return await client.sendCommand(command.map(String));
+    } catch (e) {
+      if (tcpClient) { tcpClient.disconnect().catch(() => {}); tcpClient = null; }
+      throw e;
+    }
+  }
   const r = await fetch(cfg.url, {
     method: 'POST',
     headers: { Authorization: `Bearer ${cfg.token}`, 'Content-Type': 'application/json' },
@@ -79,7 +112,7 @@ function isValidState(s) {
 
 module.exports = async function handler(req, res) {
   const cfg = redisConfig();
-  if (!cfg) return send(res, 500, { error: 'サーバーにRedisが設定されていない（Vercel の Storage で Upstash を接続して Redeploy してね）' });
+  if (!cfg) return send(res, 500, { error: 'サーバーにRedisが設定されていない（Vercel の Storage で Redis を接続して Redeploy してね）', hint: configHint() });
 
   const pass = req.headers['x-sync-key'];
   if (typeof pass !== 'string' || pass.length < MIN_KEY_LEN) {

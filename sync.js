@@ -164,7 +164,13 @@
     }
     if (r.status !== 200) {
       meta = {}; setStatus('off', '未設定');
-      alert('接続できなかった：' + (r.json.error || r.status));
+      let msg = '接続できなかった：' + (r.json.error || r.status);
+      if (r.json.hint) {
+        const h = r.json.hint;
+        msg += '\n\n【調査用】\n環境：' + (h.vercelEnv || '不明') +
+          '\nRedisっぽい環境変数：' + (h.redisLikeEnvNames.length ? h.redisLikeEnvNames.join(', ') : 'なし');
+      }
+      alert(msg);
       return false;
     }
     const srv = r.json;

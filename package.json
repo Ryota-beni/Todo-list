@@ -1,0 +1,9 @@
+{
+  "name": "tree-todo",
+  "private": true,
+  "description": "ツリー型Todo（静的サイト＋Vercel関数）",
+  "engines": { "node": ">=18" },
+  "dependencies": {
+    "redis": "^4.7.1"
+  }
+}
