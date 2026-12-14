@@ -21,10 +21,23 @@ redis.call('HSET', KEYS[1], 'v', v + 1, 'd', ARGV[2], 't', ARGV[3])
 return {1, v + 1}
 `;
 
+// Upstash の REST 接続情報を探す。
+// Vercel で接続するときのプレフィックス次第で名前が変わるので、
+// 「<何か>_REST_API_URL / <何か>_REST_API_TOKEN」「<何か>_REDIS_REST_URL / <何か>_REDIS_REST_TOKEN」の組を全部見る
 function redisConfig() {
-  const url = process.env.KV_REST_API_URL || process.env.UPSTASH_REDIS_REST_URL;
-  const token = process.env.KV_REST_API_TOKEN || process.env.UPSTASH_REDIS_REST_TOKEN;
-  return url && token ? { url, token } : null;
+  const env = process.env;
+  const pairs = [
+    ['KV_REST_API_URL', 'KV_REST_API_TOKEN'],
+    ['UPSTASH_REDIS_REST_URL', 'UPSTASH_REDIS_REST_TOKEN'],
+  ];
+  for (const name of Object.keys(env).sort()) {
+    if (name.endsWith('_REST_API_URL')) pairs.push([name, name.replace(/_URL$/, '_TOKEN')]);
+    if (name.endsWith('_REDIS_REST_URL')) pairs.push([name, name.replace(/_URL$/, '_TOKEN')]);
+  }
+  for (const [u, t] of pairs) {
+    if (env[u] && env[t] && /^https?:\/\//.test(env[u])) return { url: env[u], token: env[t] };
+  }
+  return null;
 }
 
 async function redis(cfg, command) {
@@ -66,7 +79,7 @@ function isValidState(s) {
 
 module.exports = async function handler(req, res) {
   const cfg = redisConfig();
-  if (!cfg) return send(res, 500, { error: 'サーバーにRedisが設定されていない' });
+  if (!cfg) return send(res, 500, { error: 'サーバーにRedisが設定されていない（Vercel の Storage で Upstash を接続して Redeploy してね）' });
 
   const pass = req.headers['x-sync-key'];
   if (typeof pass !== 'string' || pass.length < MIN_KEY_LEN) {
