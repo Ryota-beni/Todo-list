@@ -46,15 +46,23 @@
     <form method="dialog" class="sync-box" id="sync-form">
       <h3>PC・スマホ同期</h3>
       <div id="sync-off">
-        <p class="note">同じ「合言葉」を入れた端末どうしで同期するよ。合言葉を知ってる人は誰でも中身を見られるから、長くて推測されないものにしてね（12文字以上）。</p>
-        <p class="note"><b>はじめての端末（PCなど）</b>：「ランダム生成」→「同期を始める」を押すと、スマホ用のQRコードが出るよ。<br><b>2台目（スマホなど）</b>：そのQRをカメラで読むか、同期用リンクをここに貼り付けてね。</p>
-        <div class="sync-row">
-          <input id="sync-key" type="text" autocomplete="off" spellcheck="false" placeholder="合言葉 or 同期用リンクを貼り付け">
-          <button id="sync-gen" type="button">ランダム生成</button>
+        <p class="note"><b>この端末が1台目なら</b>：下のボタンを押すとQRコードが出るよ。スマホのカメラで読めば同期完了。</p>
+        <div class="sync-row center">
+          <button id="sync-quick" type="button" class="primary big">QRで同期を始める</button>
         </div>
+        <details class="sync-manual">
+          <summary>2台目の端末・合言葉を自分で決めたいとき</summary>
+          <p class="note">QRを読めないときは、1台目に出る同期用リンクか合言葉をここに貼り付けてね。合言葉を知ってる人は誰でも中身を見られるから、自分で決めるなら長くて推測されないものに（12文字以上）。</p>
+          <div class="sync-row">
+            <input id="sync-key" type="text" autocomplete="off" spellcheck="false" placeholder="同期用リンク or 合言葉を貼り付け">
+            <button id="sync-gen" type="button">ランダム生成</button>
+          </div>
+          <div class="sync-row right">
+            <button id="sync-connect" type="button">この合言葉で同期</button>
+          </div>
+        </details>
         <div class="sync-row right">
           <button value="cancel">閉じる</button>
-          <button id="sync-connect" type="button" class="primary">同期を始める</button>
         </div>
       </div>
       <div id="sync-on" hidden>

@@ -239,7 +239,7 @@
     $('sync-off').hidden = on;
     $('sync-on').hidden = !on;
     if (on) $('sync-link').value = syncLink();
-    else $('sync-key').value = '';
+    else { $('sync-key').value = ''; $('sync-off').querySelector('details').open = false; }
     $('sync-dialog').showModal();
   }
 
@@ -254,6 +254,14 @@
   $('sync-qr-btn').addEventListener('click', toggleQr);
   $('sync-dialog').addEventListener('close', hideQr); // 閉じたらQRを消しておく
   $('sync-gen').addEventListener('click', () => { $('sync-key').value = randomKey(); });
+  $('sync-quick').addEventListener('click', async () => {
+    $('sync-quick').disabled = true;
+    try {
+      if (await connect(randomKey())) { openDialog(); toggleQr(); }
+    } finally {
+      $('sync-quick').disabled = false;
+    }
+  });
   $('sync-connect').addEventListener('click', async () => {
     if (await connect($('sync-key').value)) { openDialog(); toggleQr(); } // 始めたらすぐスマホ用QRを出す
   });
