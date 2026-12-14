@@ -46,12 +46,25 @@
     <form method="dialog" class="sync-box" id="sync-form">
       <h3>PC・スマホ同期</h3>
       <div id="sync-off">
-        <p class="note"><b>この端末が1台目なら</b>：下のボタンを押すとQRコードが出るよ。スマホのカメラで読めば同期完了。</p>
-        <div class="sync-row center">
-          <button id="sync-quick" type="button" class="primary big">QRで同期を始める</button>
+        <div class="sync-choices">
+          <div class="sync-choice">
+            <p><b>1台目</b>（まだどこも同期してない）</p>
+            <button id="sync-quick" type="button" class="primary big">QRを出す</button>
+          </div>
+          <div class="sync-choice">
+            <p><b>2台目</b>（もう1台目でQRを出した）</p>
+            <button id="sync-scan" type="button" class="primary big">QRを読み取る</button>
+          </div>
+        </div>
+        <div id="sync-scanner" class="sync-scanner" hidden>
+          <video id="sync-video" playsinline muted autoplay></video>
+          <p id="sync-scan-status" class="note">1台目に出てるQRをカメラに映してね</p>
+          <div class="sync-row center">
+            <button id="sync-scan-cancel" type="button">やめる</button>
+          </div>
         </div>
         <details class="sync-manual">
-          <summary>2台目の端末・合言葉を自分で決めたいとき</summary>
+          <summary>カメラが使えないとき・合言葉を自分で決めたいとき</summary>
           <p class="note">QRを読めないときは、1台目に出る同期用リンクか合言葉をここに貼り付けてね。合言葉を知ってる人は誰でも中身を見られるから、自分で決めるなら長くて推測されないものに（12文字以上）。</p>
           <div class="sync-row">
             <input id="sync-key" type="text" autocomplete="off" spellcheck="false" placeholder="同期用リンク or 合言葉を貼り付け">
@@ -67,7 +80,7 @@
       </div>
       <div id="sync-on" hidden>
         <p>状態：<b id="sync-status-text"></b></p>
-        <p class="note">スマホなど別の端末では、QRコードをカメラで読むか、下のリンクを開くだけで同期が設定されるよ。<br>⚠ QRもリンクも合言葉そのもの。人に見せたり送ったりしないでね。</p>
+        <p class="note">2台目では、このアプリの「同期」→「QRを読み取る」でこのQRを読んでね（iPhoneのホーム画面アプリはこの方法で）。標準カメラで読んだり、下のリンクを開いたりしてもOK。<br>⚠ QRもリンクも合言葉そのもの。人に見せたり送ったりしないでね。</p>
         <div class="sync-row center">
           <button id="sync-qr-btn" type="button" class="primary">QRコードを表示</button>
         </div>

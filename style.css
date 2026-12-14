@@ -176,3 +176,10 @@ button.big { font-size: 15px; padding: 10px 22px; }
 .sync-manual summary { cursor: pointer; color: var(--muted); }
 .sync-backup { margin-top: 12px; padding: 8px 10px; background: var(--warn); border-radius: 8px; font-size: 13px; }
 .sync-backup p { margin: 0; }
+.sync-choices { display: grid; grid-template-columns: 1fr 1fr; gap: 10px; margin-top: 4px; }
+.sync-choice { border: 1px solid var(--line); border-radius: 10px; padding: 10px; text-align: center; }
+.sync-choice p { margin: 0 0 8px; font-size: 13px; }
+.sync-choice button { width: 100%; }
+@media (max-width: 420px) { .sync-choices { grid-template-columns: 1fr; } }
+.sync-scanner { margin-top: 10px; text-align: center; }
+.sync-scanner video { width: 100%; max-height: 50vh; background: #000; border-radius: 8px; object-fit: cover; }

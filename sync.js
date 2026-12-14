@@ -304,6 +304,7 @@
   function openDialog() {
     const on = !!meta.key;
     hideQr();
+    stopScan();
     updateBackupUi();
     $('sync-off').hidden = on;
     $('sync-on').hidden = !on;
@@ -334,7 +335,105 @@
   $('sync-backup-discard').addEventListener('click', () => {
     if (confirm('バックアップを消す？（元に戻せないよ）')) { localStorage.removeItem(BACKUP_KEY); updateBackupUi(); }
   });
-  $('sync-dialog').addEventListener('close', hideQr); // 閉じたらQRを消しておく
+  $('sync-dialog').addEventListener('close', () => { hideQr(); stopScan(); }); // 閉じたらQRとカメラを止める
+
+  // ---------- QR読み取り（カメラ） ----------
+  // ブラウザ標準の BarcodeDetector があればそれを使い、無ければ（iPhone など）同梱の jsQR を読み込んで使う
+  let scan = null; // { stream, timer, detector }
+
+  function loadScript(src) {
+    return new Promise((resolve, reject) => {
+      const el = document.createElement('script');
+      el.src = src; el.onload = resolve; el.onerror = () => reject(new Error('load failed: ' + src));
+      document.head.append(el);
+    });
+  }
+
+  async function makeDecoder() {
+    if ('BarcodeDetector' in window) {
+      try {
+        const formats = await BarcodeDetector.getSupportedFormats();
+        if (formats.includes('qr_code')) {
+          const det = new BarcodeDetector({ formats: ['qr_code'] });
+          return async video => { const r = await det.detect(video); return r[0] ? r[0].rawValue : null; };
+        }
+      } catch { /* jsQR に切り替える */ }
+    }
+    if (typeof jsQR !== 'function') await loadScript('vendor/jsQR.js');
+    const canvas = document.createElement('canvas');
+    const ctx = canvas.getContext('2d', { willReadFrequently: true });
+    return async video => {
+      const w = video.videoWidth, hgt = video.videoHeight;
+      if (!w || !hgt) return null;
+      const scale = Math.min(1, 640 / Math.max(w, hgt)); // 大きすぎると重いので縮小
+      canvas.width = Math.round(w * scale); canvas.height = Math.round(hgt * scale);
+      ctx.drawImage(video, 0, 0, canvas.width, canvas.height);
+      const img = ctx.getImageData(0, 0, canvas.width, canvas.height);
+      const code = jsQR(img.data, img.width, img.height, { inversionAttempts: 'dontInvert' });
+      return code ? code.data : null;
+    };
+  }
+
+  function scanStatus(text) { $('sync-scan-status').textContent = text; }
+
+  function stopScan() {
+    if (scan) {
+      clearTimeout(scan.timer);
+      scan.stream && scan.stream.getTracks().forEach(t => t.stop());
+      scan = null;
+    }
+    $('sync-video').srcObject = null;
+    $('sync-scanner').hidden = true;
+    $('sync-off').querySelector('.sync-choices').hidden = false;
+  }
+
+  async function startScan() {
+    if (!navigator.mediaDevices || !navigator.mediaDevices.getUserMedia) {
+      alert('この画面ではカメラが使えないみたい。「カメラが使えないとき」からリンクを貼り付けてね');
+      return;
+    }
+    $('sync-off').querySelector('.sync-choices').hidden = true;
+    $('sync-scanner').hidden = false;
+    scanStatus('カメラを起動中…');
+    const me = scan = { stream: null, timer: null };
+    try {
+      const [stream, decode] = await Promise.all([
+        navigator.mediaDevices.getUserMedia({ video: { facingMode: 'environment' }, audio: false }),
+        makeDecoder(),
+      ]);
+      if (scan !== me) { stream.getTracks().forEach(t => t.stop()); return; } // 起動中にやめた
+      me.stream = stream;
+      const video = $('sync-video');
+      video.srcObject = stream;
+      await video.play().catch(() => {});
+      scanStatus('1台目に出てるQRをカメラに映してね');
+      let warned = false;
+      const tick = async () => {
+        if (scan !== me) return;
+        let text = null;
+        try { text = await decode(video); } catch { /* 次のフレームで再挑戦 */ }
+        if (scan !== me) return;
+        if (text && /#sync=/.test(text)) {
+          stopScan();
+          if (await connect(text)) { openDialog(); }
+          return;
+        }
+        if (text && !warned) { warned = true; scanStatus('それは同期用のQRじゃないみたい。1台目の「同期」に出てるQRを映してね'); }
+        me.timer = setTimeout(tick, 200);
+      };
+      tick();
+    } catch (e) {
+      if (scan !== me) return;
+      stopScan();
+      const denied = e && (e.name === 'NotAllowedError' || e.name === 'SecurityError');
+      alert(denied
+        ? 'カメラの使用が許可されてないよ。設定でこのアプリ（またはブラウザ）のカメラを許可するか、「カメラが使えないとき」からリンクを貼り付けてね'
+        : 'カメラを起動できなかった：' + (e && e.message ? e.message : e));
+    }
+  }
+
+  $('sync-scan').addEventListener('click', startScan);
+  $('sync-scan-cancel').addEventListener('click', stopScan);
   $('sync-gen').addEventListener('click', () => { $('sync-key').value = randomKey(); });
   $('sync-quick').addEventListener('click', async () => {
     $('sync-quick').disabled = true;
